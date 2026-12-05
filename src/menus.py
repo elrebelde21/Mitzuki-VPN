@@ -18,9 +18,12 @@ def back(cb: str, label: str = "◀️ Volver") -> Btn:
 # USUARIO
 # ==========================================
 def get_main_menu(is_admin_user: bool = False) -> Kb:
+    protocol = (db.get_config('new_account_protocol') or 'vaydns').lower()
+    create_btn = (Btn("🛡️ Crear WireGuard", callback_data='create_wg')
+                  if protocol == 'wireguard' else
+                  Btn("🚀 Crear VayDNS", callback_data='create_account'))
     rows = [
-        [Btn("🚀 Crear VayDNS", callback_data='create_account'),
-         Btn("🛡️ Crear WireGuard", callback_data='create_wg')],
+        [create_btn],
         [Btn("👤 Mis cuentas", callback_data='my_account'),
          Btn("⭐ Mi plan", callback_data='my_plan')],
         [Btn("📖 Cómo conectar", callback_data='help_menu')],
@@ -90,6 +93,7 @@ def get_admin_menu() -> Kb:
          Btn("⭐ Premium", callback_data='admin_premium_menu')],
         [Btn(f"🔀 Record: {rt}", callback_data='admin_record_menu'),
          Btn(f"🔐 Backend: {backend}", callback_data='admin_backend_menu')],
+        [Btn("🧭 Protocolo de cuentas nuevas", callback_data='admin_protocol_menu')],
         [Btn("🌐 DNS", callback_data='admin_check_dns'),
          Btn("📡 Tráfico", callback_data='admin_traffic')],
         [Btn("🔄 Regenerar links", callback_data='admin_update_links'),
@@ -169,6 +173,15 @@ def get_backend_menu() -> Kb:
     return Kb([
         [Btn(("✅ " if current == 'ssh' else "") + "🔑 SSH", callback_data='admin_set_ssh'),
          Btn(("✅ " if current == 'socks' else "") + "🧦 SOCKS", callback_data='admin_set_socks')],
+        [ADMIN_HOME],
+    ])
+
+
+def get_protocol_menu() -> Kb:
+    current = (db.get_config('new_account_protocol') or 'vaydns').lower()
+    return Kb([
+        [Btn(("✅ " if current == 'vaydns' else "") + "🚀 VayDNS", callback_data='admin_set_protocol_vaydns')],
+        [Btn(("✅ " if current == 'wireguard' else "") + "🛡️ WireGuard", callback_data='admin_set_protocol_wireguard')],
         [ADMIN_HOME],
     ])
 
