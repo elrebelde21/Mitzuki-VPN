@@ -70,10 +70,8 @@ async def show_my_accounts(query):
                         f"{header('👤', 'Mis cuentas')}\n"
                         "Todavía no tenés cuentas.\n"
                         f"{tip('Creá una con 🚀 VayDNS (redes restringidas) o 🛡️ WireGuard (máxima velocidad).')}",
-                        Kb([[Btn("🛡️ Crear WireGuard" if (db.get_config('new_account_protocol') or 'vaydns') == 'wireguard'
-                                  else "🚀 Crear VayDNS",
-                                  callback_data='create_wg' if (db.get_config('new_account_protocol') or 'vaydns') == 'wireguard'
-                                  else 'create_account')],
+                        Kb([[Btn("🚀 Crear VayDNS", callback_data='create_account'),
+                             Btn("🛡️ Crear WireGuard", callback_data='create_wg')],
                             [Btn("🏠 Inicio", callback_data='back_to_main')]]))
         return
 
