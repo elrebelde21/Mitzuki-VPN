@@ -21,7 +21,7 @@ from lib.wireguard_manager import WireGuardManager, WG_PORT
 from lib.diagnostics import run_diagnostics, services_status
 from src.menus import (get_admin_menu, get_back_admin, get_confirm_menu, get_settings_menu, get_record_menu,
                        get_backend_menu, get_services_menu, get_diag_menu, get_vaydns_conflict_menu,
-                       get_slipstream_conflict_menu, ADMIN_HOME)
+                       get_slipstream_conflict_menu, get_protocol_menu, ADMIN_HOME)
 from src.cards import vaydns_card, wg_card, send_wg_files
 from src.public import delete_account
 
@@ -86,6 +86,9 @@ async def button_handler_admin(update: Update, context: ContextTypes.DEFAULT_TYP
         'admin_traffic': show_traffic,
         'admin_record_menu': show_record_menu,
         'admin_backend_menu': show_backend_menu,
+        'admin_protocol_menu': show_protocol_menu,
+        'admin_set_protocol_vaydns': lambda q: set_new_account_protocol(q, 'vaydns'),
+        'admin_set_protocol_wireguard': lambda q: set_new_account_protocol(q, 'wireguard'),
         'admin_set_ssh': lambda q: set_backend(q, 'ssh'),
         'admin_set_socks': lambda q: set_backend(q, 'socks'),
         'admin_logs': show_logs,
@@ -478,6 +481,37 @@ def _stop_masterdns(server):
                            server['password'], server['username'])
         finally:
             ssh.close()
+
+
+# ==========================================
+# PROTOCOLO PREDETERMINADO PARA CUENTAS NUEVAS
+# ==========================================
+async def show_protocol_menu(query):
+    current = (db.get_config('new_account_protocol') or 'vaydns').lower()
+    label = 'WireGuard' if current == 'wireguard' else 'VayDNS'
+    await safe_edit(query, "\n".join([
+        header('🧭', 'Protocolo de cuentas nuevas', f"Actual: {label}"),
+        "Elegí qué tipo de cuenta ofrecerá el botón <b>Crear cuenta</b> del menú principal.",
+        "",
+        "🚀 <b>VayDNS</b> — túnel DNS con autenticación SSH/SOCKS.",
+        "🛡️ <b>WireGuard</b> — VPN basada en UDP.",
+        "",
+        tip("El cambio solo afecta a las cuentas nuevas. Las cuentas existentes y sus configuraciones no se tocan."),
+    ]), get_protocol_menu())
+
+
+async def set_new_account_protocol(query, protocol: str):
+    if protocol not in ('vaydns', 'wireguard'):
+        await show_protocol_menu(query)
+        return
+    db.set_config('new_account_protocol', protocol)
+    label = 'WireGuard' if protocol == 'wireguard' else 'VayDNS'
+    db.add_log('SET_NEW_ACCOUNT_PROTOCOL', f"Protocolo predeterminado → {label}", query.from_user.id)
+    await safe_edit(query, "\n".join([
+        header('✅', 'Protocolo actualizado'),
+        kv('🧭', 'Cuentas nuevas', b(label)),
+        tip("El menú principal ya mostrará este protocolo. Las cuentas existentes permanecen intactas."),
+    ]), Kb([[Btn("🧭 Cambiar protocolo", callback_data='admin_protocol_menu'), ADMIN_HOME]]))
 
 
 # ==========================================
